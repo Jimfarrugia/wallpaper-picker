@@ -10,15 +10,16 @@ SCRIPT_DIR="$(
 PROJECT_DIR="$SCRIPT_DIR/.."
 
 WALLPAPER_ROOT="${HOME}/Pictures/Wallpaper"
-THEME_NAME="${HOME}/.local/share/theme_data"
 
-if [[ ! -f "$THEME_NAME" ]]; then
-    echo "Theme file does not exist: $THEME_NAME" >&2
+THEME_DATA="${HOME}/.local/share/theme_data"
+
+if [[ ! -f "$THEME_DATA" ]]; then
+    echo "Theme file does not exist: $THEME_DATA" >&2
     exit 2
 fi
 
 THEME="$(
-    sed -n 's/^THEME_NAME=//p' "$THEME_NAME"
+    sed -n 's/^THEME_NAME=//p' "$THEME_DATA"
 )"
 
 WALLPAPER_DIR="$WALLPAPER_ROOT/themes/$THEME"
@@ -38,6 +39,7 @@ mkdir -p "$(wallpaper_cache_dir)"
 "$SCRIPT_DIR/sync_thumbs.sh" "$WALLPAPER_DIR"
 
 export QS_WALLPAPER_DIR="$WALLPAPER_DIR"
+export QS_SET_WALLPAPER_SCRIPT="$SCRIPT_DIR/set_wallpaper.sh"
 
 quickshell \
     -p "$PROJECT_DIR/Main.qml"

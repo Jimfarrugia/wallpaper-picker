@@ -113,7 +113,7 @@ FloatingWindow {
                         )
 
                         Quickshell.execDetached([
-                            "wallpaper",
+                            Quickshell.env("QS_SET_WALLPAPER_SCRIPT"), 
                             delegateRoot.wallpaperPath
                         ])
 
@@ -158,7 +158,7 @@ FloatingWindow {
                     )
 
                     Quickshell.execDetached([
-                        "wallpaper",
+                        Quickshell.env("QS_SET_WALLPAPER_SCRIPT"), 
                         grid.currentItem.wallpaperPath
                     ])
 
