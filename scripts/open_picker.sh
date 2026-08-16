@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+SCRIPT_DIR="$(
+    cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &&
+        pwd
+)"
+
+PROJECT_DIR="$SCRIPT_DIR/.."
+
+WALLPAPER_ROOT="${HOME}/Pictures/Wallpaper"
+THEME_NAME="${HOME}/.local/share/theme_data"
+
+if [[ ! -f "$THEME_NAME" ]]; then
+    echo "Theme file does not exist: $THEME_NAME" >&2
+    exit 2
+fi
+
+THEME="$(
+    sed -n 's/^THEME_NAME=//p' "$THEME_NAME"
+)"
+
+WALLPAPER_DIR="$WALLPAPER_ROOT/themes/$THEME"
+
+if [[ ! -d "$WALLPAPER_DIR" ]]; then
+    echo "Wallpaper directory does not exist: $WALLPAPER_DIR" >&2
+    exit 2
+fi
+
+echo "Theme: $THEME"
+echo "Wallpaper directory: $WALLPAPER_DIR"
+
+source "$SCRIPT_DIR/cache_paths.sh"
+
+mkdir -p "$(wallpaper_cache_dir)"
+
+"$SCRIPT_DIR/sync_thumbs.sh" "$WALLPAPER_DIR"
+
+export QS_WALLPAPER_DIR="$WALLPAPER_DIR"
+
+quickshell \
+    -p "$PROJECT_DIR/Main.qml"
