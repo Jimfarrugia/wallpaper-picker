@@ -151,6 +151,12 @@ FloatingWindow {
 
         Keys.onPressed: event => {
             switch (event.key) {
+            case Qt.Key_Q:
+            case Qt.Key_Escape:
+                Qt.quit()
+                event.accepted = true
+                break
+
             case Qt.Key_H:
             case Qt.Key_Left:
                 grid.moveCurrentIndexLeft()
