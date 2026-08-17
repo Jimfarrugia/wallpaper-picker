@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Io
 import QtQuick
 import QtQuick.Controls
 import Qt.labs.folderlistmodel
@@ -19,9 +20,32 @@ FloatingWindow {
         "/.cache/wallpaper-picker/thumbs/" +
         wallpaperDir.split("/").pop()
 
+    property bool loading: true
+
     Component.onCompleted: {
         console.log("Wallpaper directory:", wallpaperDir)
         console.log("Thumbnail directory:", thumbnailDir)
+    }
+
+    Process {
+        id: syncProcess
+
+        command: [
+            Quickshell.env("QS_SYNC_THUMBS_SCRIPT"),
+            window.wallpaperDir
+        ]
+
+        running: true
+
+        onExited: exitCode => {
+            console.log("Thumbnail sync finished with exit code:", exitCode)
+            if (exitCode === 0) {
+                thumbnailModel.folder = ""
+                thumbnailModel.folder = "file://" + window.thumbnailDir
+            }
+            window.loading = false
+        }
+
     }
 
     FolderListModel {
@@ -39,6 +63,8 @@ FloatingWindow {
 
     GridView {
         id: grid
+
+        visible: !window.loading
 
         anchors {
             fill: parent
@@ -168,6 +194,23 @@ FloatingWindow {
                 event.accepted = true
                 break
             }
+        }
+    }
+
+    Rectangle {
+        anchors.fill: parent
+
+        visible: window.loading
+
+        color: "#111111"
+
+        Text {
+            anchors.centerIn: parent
+
+            text: "Loading Wallpapers..."
+
+            color: "white"
+            font.pixelSize: 28
         }
     }
 }

@@ -36,10 +36,9 @@ source "$SCRIPT_DIR/cache_paths.sh"
 
 mkdir -p "$(wallpaper_cache_dir)"
 
-"$SCRIPT_DIR/sync_thumbs.sh" "$WALLPAPER_DIR"
-
 export QS_WALLPAPER_DIR="$WALLPAPER_DIR"
 export QS_SET_WALLPAPER_SCRIPT="$SCRIPT_DIR/set_wallpaper.sh"
+export QS_SYNC_THUMBS_SCRIPT="$SCRIPT_DIR/sync_thumbs.sh"
 
 quickshell \
     -p "$PROJECT_DIR/Main.qml"
