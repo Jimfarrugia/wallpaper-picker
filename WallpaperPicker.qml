@@ -23,9 +23,7 @@ PanelWindow {
 
     property string wallpaperDir: Quickshell.env("QS_WALLPAPER_DIR") || ""
 
-    property string thumbnailDir: Quickshell.env("HOME") +
-        "/.cache/wallpaper-picker/thumbs/" +
-        wallpaperDir.split("/").pop()
+    property string thumbnailDir: Quickshell.env("HOME") + "/.cache/wallpaper-picker/thumbs/" + wallpaperDir.split("/").pop()
 
     property bool loading: true
 
@@ -34,8 +32,12 @@ PanelWindow {
         currentWidth: window.width > 0 ? window.width : Screen.width
     }
 
-    function s(val) { return scaler.s(val) }
-    function anim(ms) { return ms }
+    function s(val) {
+        return scaler.s(val);
+    }
+    function anim(ms) {
+        return ms;
+    }
 
     readonly property real itemWidth: s(400)
     readonly property real itemHeight: s(420)
@@ -46,50 +48,47 @@ PanelWindow {
     property bool initialFocusSet: false
 
     Component.onCompleted: {
-        console.log("Wallpaper directory:", wallpaperDir)
-        console.log("Thumbnail directory:", thumbnailDir)
+        console.log("Wallpaper directory:", wallpaperDir);
+        console.log("Thumbnail directory:", thumbnailDir);
     }
 
     function applyWallpaper(path) {
-        console.log("Applying wallpaper:", path)
-        Quickshell.execDetached([
-            Quickshell.env("QS_SET_WALLPAPER_SCRIPT"),
-            path
-        ])
-        Qt.quit()
+        console.log("Applying wallpaper:", path);
+        Quickshell.execDetached([Quickshell.env("QS_SET_WALLPAPER_SCRIPT"), path]);
+        Qt.quit();
     }
 
     function moveCurrent(direction) {
-        if (view.count === 0) return
-        let newIndex = view.currentIndex + direction
-        if (newIndex < 0) newIndex = 0
-        if (newIndex >= view.count) newIndex = view.count - 1
-        view.currentIndex = newIndex
+        if (view.count === 0)
+            return;
+        let newIndex = view.currentIndex + direction;
+        if (newIndex < 0)
+            newIndex = 0;
+        if (newIndex >= view.count)
+            newIndex = view.count - 1;
+        view.currentIndex = newIndex;
     }
 
     function applyCurrent() {
         if (view.currentIndex >= 0 && view.currentIndex < view.count && view.currentItem) {
-            applyWallpaper(view.currentItem.wallpaperPath)
+            applyWallpaper(view.currentItem.wallpaperPath);
         }
     }
 
     Process {
         id: syncProcess
 
-        command: [
-            Quickshell.env("QS_SYNC_THUMBS_SCRIPT"),
-            window.wallpaperDir
-        ]
+        command: [Quickshell.env("QS_SYNC_THUMBS_SCRIPT"), window.wallpaperDir]
 
         running: true
 
         onExited: exitCode => {
-            console.log("Thumbnail sync finished with exit code:", exitCode)
+            console.log("Thumbnail sync finished with exit code:", exitCode);
             if (exitCode === 0) {
-                thumbnailModel.folder = ""
-                thumbnailModel.folder = "file://" + window.thumbnailDir
+                thumbnailModel.folder = "";
+                thumbnailModel.folder = "file://" + window.thumbnailDir;
             }
-            window.loading = false
+            window.loading = false;
         }
     }
 
@@ -130,15 +129,19 @@ PanelWindow {
 
         highlightMoveDuration: window.initialFocusSet ? window.anim(500) : 0
 
-        header: Item { width: Math.max(0, (view.width / 2) - ((window.itemWidth * 1.5) / 2)) }
-        footer: Item { width: Math.max(0, (view.width / 2) - ((window.itemWidth * 1.5) / 2)) }
+        header: Item {
+            width: Math.max(0, (view.width / 2) - ((window.itemWidth * 1.5) / 2))
+        }
+        footer: Item {
+            width: Math.max(0, (view.width / 2) - ((window.itemWidth * 1.5) / 2))
+        }
 
         function initFocus() {
             if (visible && count > 0 && !window.initialFocusSet) {
-                currentIndex = 0
-                forceLayout()
-                positionViewAtIndex(0, ListView.Center)
-                window.initialFocusSet = true
+                currentIndex = 0;
+                forceLayout();
+                positionViewAtIndex(0, ListView.Center);
+                window.initialFocusSet = true;
             }
         }
 
@@ -174,10 +177,34 @@ PanelWindow {
                 onTriggered: delegateRoot.pressScale = 1.0
             }
 
-            Behavior on scale { enabled: window.initialFocusSet; NumberAnimation { duration: window.anim(500); easing.type: Easing.InOutQuad } }
-            Behavior on width { enabled: window.initialFocusSet; NumberAnimation { duration: window.anim(500); easing.type: Easing.InOutQuad } }
-            Behavior on height { enabled: window.initialFocusSet; NumberAnimation { duration: window.anim(500); easing.type: Easing.InOutQuad } }
-            Behavior on opacity { enabled: window.initialFocusSet; NumberAnimation { duration: window.anim(500); easing.type: Easing.InOutQuad } }
+            Behavior on scale {
+                enabled: window.initialFocusSet
+                NumberAnimation {
+                    duration: window.anim(500)
+                    easing.type: Easing.InOutQuad
+                }
+            }
+            Behavior on width {
+                enabled: window.initialFocusSet
+                NumberAnimation {
+                    duration: window.anim(500)
+                    easing.type: Easing.InOutQuad
+                }
+            }
+            Behavior on height {
+                enabled: window.initialFocusSet
+                NumberAnimation {
+                    duration: window.anim(500)
+                    easing.type: Easing.InOutQuad
+                }
+            }
+            Behavior on opacity {
+                enabled: window.initialFocusSet
+                NumberAnimation {
+                    duration: window.anim(500)
+                    easing.type: Easing.InOutQuad
+                }
+            }
 
             Item {
                 id: frame
@@ -205,10 +232,10 @@ PanelWindow {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        view.currentIndex = index
-                        delegateRoot.pressScale = 0.94
-                        clickPulseReset.start()
-                        window.applyWallpaper(delegateRoot.wallpaperPath)
+                        view.currentIndex = index;
+                        delegateRoot.pressScale = 0.94;
+                        clickPulseReset.start();
+                        window.applyWallpaper(delegateRoot.wallpaperPath);
                     }
                 }
 
@@ -224,7 +251,10 @@ PanelWindow {
                     anchors.fill: parent
                     anchors.margins: window.borderWidth
 
-                    Rectangle { anchors.fill: parent; color: "black" }
+                    Rectangle {
+                        anchors.fill: parent
+                        color: "black"
+                    }
                     clip: true
 
                     Image {
@@ -249,31 +279,28 @@ PanelWindow {
             switch (event.key) {
             case Qt.Key_Q:
             case Qt.Key_Escape:
-                Qt.quit()
-                event.accepted = true
-                break
-
+                Qt.quit();
+                event.accepted = true;
+                break;
             case Qt.Key_H:
             case Qt.Key_K:
             case Qt.Key_Left:
             case Qt.Key_Up:
-                window.moveCurrent(-1)
-                event.accepted = true
-                break
-
+                window.moveCurrent(-1);
+                event.accepted = true;
+                break;
             case Qt.Key_J:
             case Qt.Key_L:
             case Qt.Key_Right:
             case Qt.Key_Down:
-                window.moveCurrent(1)
-                event.accepted = true
-                break
-
+                window.moveCurrent(1);
+                event.accepted = true;
+                break;
             case Qt.Key_Return:
             case Qt.Key_Enter:
-                window.applyCurrent()
-                event.accepted = true
-                break
+                window.applyCurrent();
+                event.accepted = true;
+                break;
             }
         }
 
@@ -282,9 +309,9 @@ PanelWindow {
             acceptedButtons: Qt.NoButton
             onWheel: event => {
                 if (event.angleDelta.y < 0) {
-                    window.moveCurrent(1)
+                    window.moveCurrent(1);
                 } else if (event.angleDelta.y > 0) {
-                    window.moveCurrent(-1)
+                    window.moveCurrent(-1);
                 }
             }
         }

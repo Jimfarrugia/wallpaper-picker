@@ -3,14 +3,13 @@ import QtQuick
 import QtQuick.Controls
 
 ShellRoot {
-    WallpaperPicker {
-    }
+    WallpaperPicker {}
 
     Connections {
         target: Quickshell
 
         function onLastWindowClosed() {
-            Qt.quit()
+            Qt.quit();
         }
     }
 }
