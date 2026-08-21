@@ -28,7 +28,8 @@ THUMB_DIR="$(wallpaper_cache_dir)/thumbs/$THEME_NAME"
 mkdir -p "$THUMB_DIR"
 
 EXPECTED="$(mktemp)"
-trap 'rm -f "$EXPECTED"' EXIT
+MANIFEST="$(mktemp)"
+trap 'rm -f "$EXPECTED" "$MANIFEST"' EXIT
 
 while IFS= read -r -d '' source; do
     name="$(basename "$source")"
@@ -37,8 +38,13 @@ while IFS= read -r -d '' source; do
 
     case "$extension" in
     jpg | jpeg | png | webp | gif)
-        thumbnail_name="${name}.jpg"
+        stem="${name%.*}"
+        id="$(printf '%s' "$source" | sha256sum | cut -c1-12)"
+        thumbnail_name="${stem}-${id}.jpg"
         destination="$THUMB_DIR/$thumbnail_name"
+
+        # Manifest line format: thumbnail-name<TAB>absolute-source-path
+        printf '%s\t%s\n' "$thumbnail_name" "$source" >>"$MANIFEST"
 
         printf '%s\n' "$thumbnail_name" >>"$EXPECTED"
 
@@ -78,5 +84,11 @@ done < <(
     find "$THUMB_DIR" \
         -maxdepth 1 \
         -type f \
+        -name '*.jpg' \
         -print0
 )
+
+# Ascending alpha-numeric order by source path (manifests keeps the grid order).
+LC_ALL=C sort -t $'\t' -k2,2 "$MANIFEST" -o "$MANIFEST"
+
+mv -f "$MANIFEST" "$THUMB_DIR/manifest"

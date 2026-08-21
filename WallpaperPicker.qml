@@ -1,10 +1,11 @@
+pragma ComponentBehavior: Bound
+
 import Quickshell
 import Quickshell.Io
 import QtQuick
 import QtQuick.Window
-import QtQuick.Controls
-import Qt.labs.folderlistmodel
 
+// qmllint disable uncreatable-type
 PanelWindow {
     id: window
 
@@ -52,6 +53,36 @@ PanelWindow {
         console.log("Thumbnail directory:", thumbnailDir);
     }
 
+    function reloadThumbnails() {
+        thumbnailModel.clear();
+
+        manifestFile.reload();
+        const text = manifestFile.text();
+        const lines = text.split("\n");
+
+        for (let i = 0; i < lines.length; ++i) {
+            const fields = lines[i].split("\t");
+            if (fields.length < 2)
+                continue;
+            const thumbFile = fields[0];
+            const sourcePath = fields[1];
+            if (thumbFile.length === 0 || sourcePath.length === 0)
+                continue;
+            thumbnailModel.append({
+                thumbFile: thumbFile,
+                sourcePath: sourcePath
+            });
+        }
+
+        console.log("Loaded thumbnails:", thumbnailModel.count);
+        window.loading = false;
+    }
+
+    function wallpaperPathForIndex(index) {
+        const item = thumbnailModel.get(index);
+        return item ? item.sourcePath : "";
+    }
+
     function applyWallpaper(path) {
         console.log("Applying wallpaper:", path);
         Quickshell.execDetached([Quickshell.env("QS_SET_WALLPAPER_SCRIPT"), path]);
@@ -70,9 +101,25 @@ PanelWindow {
     }
 
     function applyCurrent() {
-        if (view.currentIndex >= 0 && view.currentIndex < view.count && view.currentItem) {
-            applyWallpaper(view.currentItem.wallpaperPath);
+        if (view.currentIndex >= 0 && view.currentIndex < view.count) {
+            applyWallpaper(window.wallpaperPathForIndex(view.currentIndex));
         }
+    }
+
+    ListModel {
+        id: thumbnailModel
+    }
+
+    FileView {
+        id: manifestFile
+
+        preload: false
+
+        // Guarantees text() re-reads the manifest from disk even when
+        // the path did not change between reads.
+        blockAllReads: true
+
+        path: window.thumbnailDir + "/manifest"
     }
 
     Process {
@@ -82,25 +129,16 @@ PanelWindow {
 
         running: true
 
-        onExited: exitCode => {
+        // qmllint disable signal-handler-parameters
+        onExited: function (exitCode) {
             console.log("Thumbnail sync finished with exit code:", exitCode);
             if (exitCode === 0) {
-                thumbnailModel.folder = "";
-                thumbnailModel.folder = "file://" + window.thumbnailDir;
+                window.reloadThumbnails();
+            } else {
+                window.loading = false;
             }
-            window.loading = false;
         }
-    }
-
-    FolderListModel {
-        id: thumbnailModel
-
-        folder: "file://" + window.thumbnailDir
-
-        nameFilters: ["*.jpg"]
-
-        showDirs: false
-        showFiles: true
+        // qmllint enable signal-handler-parameters
     }
 
     ListView {
@@ -151,6 +189,10 @@ PanelWindow {
         delegate: Item {
             id: delegateRoot
 
+            required property string thumbFile
+            required property string sourcePath
+            required property int index
+
             readonly property bool isCurrent: ListView.isCurrentItem
             readonly property bool isVisuallyEnlarged: isCurrent
 
@@ -159,10 +201,8 @@ PanelWindow {
 
             property real pressScale: 1.0
 
-            property string thumbnailName: fileName !== undefined ? String(fileName) : ""
-            property string wallpaperName: thumbnailName.replace(/\.jpg$/i, "")
-            property string wallpaperPath: window.wallpaperDir + "/" + wallpaperName
-            property string thumbnailSource: "file://" + window.thumbnailDir + "/" + thumbnailName
+            readonly property string wallpaperPath: sourcePath
+            readonly property string thumbnailSource: "file://" + window.thumbnailDir + "/" + thumbFile
 
             width: targetWidth + window.spacing
             height: targetHeight
@@ -212,7 +252,7 @@ PanelWindow {
                 anchors.centerIn: parent
                 anchors.horizontalCenterOffset: -(window.skewFactor * height / 2)
 
-                width: parent.width > 0 ? parent.width * (targetWidth / (targetWidth + window.spacing)) : 0
+                width: parent.width > 0 ? parent.width * (delegateRoot.targetWidth / (delegateRoot.targetWidth + window.spacing)) : 0
                 height: parent.height
                 scale: delegateRoot.pressScale
 
@@ -232,7 +272,7 @@ PanelWindow {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        view.currentIndex = index;
+                        view.currentIndex = delegateRoot.index;
                         delegateRoot.pressScale = 0.94;
                         clickPulseReset.start();
                         window.applyWallpaper(delegateRoot.wallpaperPath);
